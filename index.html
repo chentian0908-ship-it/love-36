@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>我們的 36 個問題</title>
+  <style>
+    :root{
+      --bg:#fffafc;--card:#ffffff;--text:#2b2327;--muted:#7b6e75;
+      --line:#eadfe4;--accent:#c94f7c;--accent2:#f7d9e5;--good:#2f7d5b;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
+    .wrap{max-width:760px;margin:0 auto;padding:24px 16px 64px}
+    header{padding:20px 0 12px}
+    h1{font-size:28px;margin:0 0 8px}
+    h2{font-size:20px;margin:0}
+    p{line-height:1.7}
+    .sub{color:var(--muted);margin:0}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-top:16px}
+    .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .between{justify-content:space-between}
+    .badge{display:inline-block;background:var(--accent2);color:#7b2f4c;border-radius:999px;padding:6px 10px;font-size:13px}
+    .progress{height:8px;background:#f1e7eb;border-radius:999px;overflow:hidden;margin:14px 0}
+    .progress > div{height:100%;background:var(--accent);width:2.77%;transition:.2s}
+    textarea,input{width:100%;font:inherit;border:1px solid var(--line);background:#fff;border-radius:14px;padding:12px;color:var(--text)}
+    textarea{min-height:150px;resize:vertical}
+    button{font:inherit;border:1px solid var(--line);background:#fff;color:var(--text);border-radius:14px;padding:11px 14px;cursor:pointer}
+    button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+    button:disabled{opacity:.4;cursor:not-allowed}
+    .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+    .tabs button.active{background:var(--accent2);border-color:var(--accent);color:#7b2f4c}
+    .hidden{display:none!important}
+    .hint{font-size:13px;color:var(--muted)}
+    .q{font-size:20px;line-height:1.55;margin:18px 0}
+    .answer-item{border-top:1px solid var(--line);padding:14px 0}
+    .answer-item:first-child{border-top:0}
+    .answer-label{font-size:13px;color:var(--muted);margin-bottom:4px}
+    .answer-text{white-space:pre-wrap;line-height:1.65}
+    .compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .pane{border:1px solid var(--line);border-radius:14px;padding:12px}
+    .name{font-weight:700}
+    .empty{color:var(--muted);font-style:italic}
+    .toast{color:var(--good);font-size:13px}
+    .code{min-height:120px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px}
+    @media(max-width:600px){
+      .compare{grid-template-columns:1fr}
+      .tabs{grid-template-columns:1fr}
+      h1{font-size:24px}
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>我們的 36 個問題</h1>
+    <p class="sub">各自在自己的手機作答，完成後交換「答案碼」，就能在同一頁比對彼此答案。</p>
+  </header>
+
+  <section id="setup" class="card">
+    <h2>先填你的名字</h2>
+    <p class="hint">暱稱即可。答案只存在這個瀏覽器，不會上傳。</p>
+    <input id="myName" placeholder="輸入你的暱稱" />
+    <div class="row" style="margin-top:12px">
+      <button id="startBtn" class="primary">開始作答</button>
+    </div>
+  </section>
+
+  <section id="quiz" class="hidden">
+    <div class="card">
+      <div class="row between">
+        <span id="stageBadge" class="badge"></span>
+        <span id="count" class="hint"></span>
+      </div>
+      <div class="progress"><div id="bar"></div></div>
+      <div class="tabs">
+        <button data-stage="0">第一階段</button>
+        <button data-stage="1">第二階段</button>
+        <button data-stage="2">第三階段</button>
+      </div>
+
+      <div id="question" class="q"></div>
+      <textarea id="answer" placeholder="寫下你的答案…"></textarea>
+      <div class="row between" style="margin-top:12px">
+        <button id="prevBtn">← 上一題</button>
+        <span id="saved" class="toast"></span>
+        <button id="nextBtn" class="primary">下一題 →</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row between">
+        <h2>作答工具</h2>
+        <span id="doneStat" class="hint"></span>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="summaryBtn">查看我的答案</button>
+        <button id="exportBtn">產生答案碼</button>
+        <button id="compareBtn">輸入對方答案碼</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="summary" class="card hidden">
+    <div class="row between">
+      <h2>我的答案</h2>
+      <button id="backBtn">回到題目</button>
+    </div>
+    <div id="summaryList"></div>
+  </section>
+
+  <section id="exportPanel" class="card hidden">
+    <div class="row between">
+      <h2>我的答案碼</h2>
+      <button id="closeExport">關閉</button>
+    </div>
+    <p class="hint">長按全選複製，傳給對方。這串文字包含你的暱稱與答案。</p>
+    <textarea id="exportCode" class="code" readonly></textarea>
+  </section>
+
+  <section id="importPanel" class="card hidden">
+    <div class="row between">
+      <h2>輸入對方答案碼</h2>
+      <button id="closeImport">關閉</button>
+    </div>
+    <textarea id="importCode" class="code" placeholder="把對方傳給你的答案碼貼在這裡"></textarea>
+    <div class="row" style="margin-top:12px">
+      <button id="loadCompare" class="primary">開始比對</button>
+      <span id="importError" class="hint"></span>
+    </div>
+  </section>
+
+  <section id="comparePanel" class="card hidden">
+    <div class="row between">
+      <h2>我們的答案</h2>
+      <button id="closeCompare">關閉</button>
+    </div>
+    <p id="compareTitle" class="sub"></p>
+    <div id="compareList"></div>
+  </section>
+</div>
+
+<script>
+const stages = [
+  {
+    title:'第一階段・輕鬆認識',
+    qs:[
+      '如果今天可以邀請世界上任何一個人陪你吃晚餐，你最想邀請誰？',
+      '你想成名嗎？如果想，你希望大家因為什麼而認識你？',
+      '打電話給重要的人以前，你會先在腦中排演要講什麼嗎？為什麼？',
+      '對你而言，怎樣的一天會讓你覺得「今天很完美」？',
+      '你最近一次唱歌給自己聽是什麼時候？那唱給別人聽呢？',
+      '如果活到 90 歲，但只能保留 30 歲時的身體或心智其中一項，你會選哪一個？',
+      '你曾經想像過自己會以什麼方式離開世界嗎？',
+      '找出你和對方至少三個共同點。',
+      '目前的人生裡，你最感謝的是什麼？',
+      '如果能修改成長過程中的一件事，你會改變什麼？',
+      '如果只有四分鐘，你會怎麼把自己一路走來的人生故事說給對方聽？',
+      '如果明天醒來可以立刻多出一項能力，你希望得到什麼？'
+    ]
+  },
+  {
+    title:'第二階段・價值與人生',
+    qs:[
+      '如果有一顆水晶球能誠實告訴你一件關於自己、人生或未來的事，你會問什麼？',
+      '有沒有一件你一直很想做、卻還沒有去做的事？卡住你的原因是什麼？',
+      '到目前為止，你最有成就感的一件事是什麼？',
+      '一段友情裡，你最看重的是什麼？',
+      '你最珍惜的一段回憶是什麼？',
+      '你最不願意再次經歷的一段回憶是什麼？',
+      '如果確定自己只剩一年，你會改變現在的生活嗎？最先改什麼？',
+      '「朋友」這個角色對你來說代表什麼？',
+      '喜歡與愛，在你的人生裡占多大的位置？',
+      '請說出對方五個你真心欣賞的特質。',
+      '你怎麼形容自己的家庭關係？成長過程讓你感到幸福嗎？',
+      '你和母親或主要照顧者的關係，對現在的你造成什麼影響？'
+    ]
+  },
+  {
+    title:'第三階段・脆弱與靠近',
+    qs:[
+      '一起完成三句以「我們」開頭的句子。',
+      '完成這句話：「我很希望有一個人可以跟我一起分享……」',
+      '如果你們即將成為非常親密的朋友，有什麼關於你的事，是對方最好先知道的？',
+      '直接告訴對方：你現在最喜歡、最欣賞他／她的地方是什麼？',
+      '分享一件現在回想仍會覺得很尷尬的事。',
+      '你上一次在別人面前哭是什麼時候？你通常願意在人前哭嗎？',
+      '到目前為止，你已經開始喜歡對方的哪一個特質？',
+      '有哪些事情是你認為絕對不適合拿來開玩笑的？',
+      '如果今晚是生命最後一晚，你最遺憾還沒對誰說什麼？為什麼一直沒有說？',
+      '假設家裡失火，在確保人與寵物安全後只能再帶走一件東西，你會拿什麼？',
+      '在家人之中，你最害怕失去哪一個人？為什麼？',
+      '說一個你最近真正困擾的問題，請對方給你建議；接著問他／她怎麼理解你面對這件事時的感受。'
+    ]
+  }
+];
+
+const flat = stages.flatMap((s,si)=>s.qs.map((q,qi)=>({stage:si,local:qi,q})));
+let current = 0;
+let state = {name:'',answers:Array(36).fill('')};
+
+const $ = id => document.getElementById(id);
+const setup=$('setup'), quiz=$('quiz'), answer=$('answer');
+
+function save(){
+  state.answers[current]=answer.value;
+  localStorage.setItem('love36_state',JSON.stringify(state));
+  $('saved').textContent = answer.value.trim() ? '✓ 已記錄' : '';
+  updateDone();
+}
+
+function updateDone(){
+  const n=state.answers.filter(x=>x.trim()).length;
+  $('doneStat').textContent=`已回答 ${n} / 36`;
+}
+
+function render(){
+  const it=flat[current];
+  $('stageBadge').textContent=stages[it.stage].title;
+  $('count').textContent=`第 ${current+1} / 36 題`;
+  $('bar').style.width=`${(current+1)/36*100}%`;
+  $('question').textContent=it.q;
+  answer.value=state.answers[current]||'';
+  $('prevBtn').disabled=current===0;
+  $('nextBtn').textContent=current===35?'完成作答':'下一題 →';
+  document.querySelectorAll('[data-stage]').forEach((b,i)=>b.classList.toggle('active',i===it.stage));
+  $('saved').textContent=answer.value.trim()?'✓ 已記錄':'';
+  updateDone();
+}
+
+function start(){
+  const name=$('myName').value.trim();
+  if(!name){$('myName').focus();return;}
+  state.name=name;
+  localStorage.setItem('love36_state',JSON.stringify(state));
+  setup.classList.add('hidden');
+  quiz.classList.remove('hidden');
+  render();
+}
+
+$('startBtn').addEventListener('click',start);
+$('myName').addEventListener('keydown',e=>{if(e.key==='Enter')start()});
+answer.addEventListener('input',save);
+$('prevBtn').addEventListener('click',()=>{save();if(current>0){current--;render()}});
+$('nextBtn').addEventListener('click',()=>{save();if(current<35){current++;render()}else showSummary()});
+document.querySelectorAll('[data-stage]').forEach((b,i)=>b.addEventListener('click',()=>{save();current=i*12;render()}));
+
+function showSummary(){
+  save();
+  const list=$('summaryList'); list.innerHTML='';
+  flat.forEach((it,i)=>{
+    const div=document.createElement('div');div.className='answer-item';
+    const q=document.createElement('div');q.className='name';q.textContent=`${i+1}. ${it.q}`;
+    const l=document.createElement('div');l.className='answer-label';l.textContent=state.name;
+    const a=document.createElement('div');a.className='answer-text'+(state.answers[i].trim()?'':' empty');
+    a.textContent=state.answers[i].trim()||'尚未回答';
+    div.append(q,l,a);list.appendChild(div);
+  });
+  $('summary').classList.remove('hidden');
+  $('summary').scrollIntoView({behavior:'smooth'});
+}
+$('summaryBtn').addEventListener('click',showSummary);
+$('backBtn').addEventListener('click',()=>$('summary').classList.add('hidden'));
+
+function encodeData(obj){
+  const json=JSON.stringify(obj);
+  const bytes=new TextEncoder().encode(json);
+  let bin=''; bytes.forEach(b=>bin+=String.fromCharCode(b));
+  return btoa(bin);
+}
+function decodeData(code){
+  const bin=atob(code.trim());
+  const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+
+$('exportBtn').addEventListener('click',()=>{
+  save();
+  $('exportCode').value=encodeData({v:1,name:state.name,answers:state.answers});
+  $('exportPanel').classList.remove('hidden');
+  $('exportPanel').scrollIntoView({behavior:'smooth'});
+});
+$('closeExport').addEventListener('click',()=>$('exportPanel').classList.add('hidden'));
+
+$('compareBtn').addEventListener('click',()=>{
+  $('importPanel').classList.remove('hidden');
+  $('importPanel').scrollIntoView({behavior:'smooth'});
+});
+$('closeImport').addEventListener('click',()=>$('importPanel').classList.add('hidden'));
+
+$('loadCompare').addEventListener('click',()=>{
+  try{
+    const other=decodeData($('importCode').value);
+    if(!other || !Array.isArray(other.answers) || other.answers.length!==36) throw new Error();
+    $('importError').textContent='';
+    showCompare(other);
+  }catch(e){
+    $('importError').textContent='答案碼格式不正確，請確認有完整複製。';
+  }
+});
+
+function showCompare(other){
+  save();
+  $('compareTitle').textContent=`${state.name} × ${other.name||'對方'}`;
+  const list=$('compareList'); list.innerHTML='';
+  flat.forEach((it,i)=>{
+    const div=document.createElement('div');div.className='answer-item';
+    const q=document.createElement('div');q.className='name';q.textContent=`${i+1}. ${it.q}`;
+    const cmp=document.createElement('div');cmp.className='compare';cmp.style.marginTop='10px';
+    [[state.name,state.answers[i]],[other.name||'對方',other.answers[i]]].forEach(([n,a])=>{
+      const pane=document.createElement('div');pane.className='pane';
+      const lab=document.createElement('div');lab.className='answer-label';lab.textContent=n;
+      const txt=document.createElement('div');txt.className='answer-text'+(String(a||'').trim()?'':' empty');
+      txt.textContent=String(a||'').trim()||'尚未回答';
+      pane.append(lab,txt);cmp.appendChild(pane);
+    });
+    div.append(q,cmp);list.appendChild(div);
+  });
+  $('comparePanel').classList.remove('hidden');
+  $('comparePanel').scrollIntoView({behavior:'smooth'});
+}
+$('closeCompare').addEventListener('click',()=>$('comparePanel').classList.add('hidden'));
+
+const saved=localStorage.getItem('love36_state');
+if(saved){
+  try{
+    const s=JSON.parse(saved);
+    if(s && Array.isArray(s.answers) && s.answers.length===36){
+      state=s;
+      $('myName').value=state.name||'';
+      if(state.name){setup.classList.add('hidden');quiz.classList.remove('hidden');render();}
+    }
+  }catch(e){}
+}
+</script>
+</body>
+</html>
